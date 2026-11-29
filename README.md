@@ -1,4 +1,4 @@
-# ДЗ 1
+# ДЗ 1 и ДЗ 2
 
 Витрины магазина: dbt, Greenplum 7.
 
@@ -65,3 +65,32 @@ unique, not_null, relationships, accepted_values, non_negative.
 docker compose run --rm dbt docs generate
 docker compose run --rm --service-ports dbt docs serve --host 0.0.0.0 --port 8080 --no-browser
 ```
+
+## ДЗ 2: Spark, PostgreSQL и MinIO
+
+Пайплайн `raw → staging → intermediate → marts` находится в `spark/`.
+Автопроверки — в `spark_check/`. Для ДЗ2 используется стенд практики 7;
+корневой `compose.yaml` по-прежнему запускает Greenplum/dbt для ДЗ1.
+
+Разместите этот репозиторий в `practice_7/study/store_hse`, поднимите стенд
+практики 7 и создайте бакет `de-course` в MinIO. JDBC- и S3-настройки берутся
+из переменных окружения контейнера, заданных в `.env` учебного стенда.
+
+```bash
+# Загрузка всех таблиц и проверки за две даты
+docker exec ubuntu-vm bash -c 'bash /home/student/study/store_hse/spark_check/runner.sh'
+
+# Повторный запуск за ту же дату и переход на следующую
+docker exec ubuntu-vm bash -c 'bash /home/student/study/store_hse/spark_check/runner.sh 2026-03-05 2026-03-05 2026-03-06'
+```
+
+Инкрементальное окно: `[LOAD_DATE - 3 дня; LOAD_DATE)`. Платежи с `paid_at IS NULL`
+перечитываются всегда. Первое заполнение raw — полное; справочники и `order_items`
+загружаются полным снимком. Производные слои читают партиции только за окно.
+Динамическая перезапись сохраняет данные вне окна; опустевшие партиции окна,
+включая NULL-партицию платежей, очищаются отдельно.
+
+`check.py` сравнивает raw с PostgreSQL, а модели — с SQL-эквивалентами;
+проверяет типы, дубликаты и полное совпадение строк. Лог `checks.log` исключён из Git.
+Проверено: 110 локальных проверок Spark 3.5.5 и 33 проверки на PostgreSQL 16,
+Spark Standalone 3.5.5 и MinIO за три запуска — все прошли.

@@ -4,3 +4,16 @@ logs/
 .venv/
 .DS_Store
 .user.yml
+
+# Spark: локальные артефакты и логи проверок
+*.log
+*.jsonl
+__pycache__/
+*.py[cod]
+.env
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+.sparkStaging/
+artifacts/
